@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- MotoPlay — MotoPlay_v56.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+<!-- MotoPlay — MotoPlay_v57.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+   (v57: DECLUTTER + SUSS SHORTCUT — three changes, one build. (1) SUSS place-search shortcut: typing "suss" (matched as a whole word, so "Sussex" never triggers it) now lists the SUSS campus on Clementi Rd as the FIRST result — with NO network call, so it works offline too — then the live Singapore results below; the global geocoder can't resolve the "SUSS" acronym (OpenStreetMap doesn't tag it), so this tiny on-device alias table fills the gap. Both search paths (Navigate + in-ride "Where to?") use it. (2) The rain warning is no longer a big top banner that covered the speed readout — it is now a compact 🧥 roundel in the persistent HUD that stays HIDDEN until rain is near, then appears FLASHING YELLOW with the distance (🧥 2km / 🧥 now), exactly like the speed-limit + camera roundels; it beeps once on the transition into rain, and clears itself when the rain passes. (3) DE-CLUTTER: the big green rotating "SAVED vs RISK" pace cube is OFF the dashboard (now much cleaner); pace lives solely on the Pace page, where a simple one-line "🟢 Sweet spot — calm" status box now sits right under the green-amber-red dial, and the long explainer paragraph is gone. Every analytics tile (gear, battery, lean, accel/brake, cornering, engine vibe, distance, time, maxes) is untouched. Built on v56; every feature preserved.)
    (v56: LOCAL PLACE SEARCH — the Navigate / "Where to?" place search now stays inside Singapore. It was listing far-away same-named streets (searching "suss clementi" returned Sussex, England) because the Photon geocoder's lat/lon was only a SOFT bias, so a strong text match abroad outranked the local road — and that non-empty result blocked the SG-restricted Nominatim fallback. FIX: add Photon's &bbox= (a hard Singapore bounding box) so it only returns SG places, keeping the FIXED SG-centre bias the app always used (a public coordinate, NOT the rider's position — so the search still attaches no personal location), via one shared geoPhotonUrl() helper used by BOTH search paths. Verified against the live API: "suss clementi" / "clementi" now return Clementi Rd / Clementi Crescent, Singapore. Built on v55; every other feature + view untouched.)
    (v55: LIVE SELF-UPDATE — bookmark ONE URL and never download a fresh file again. New ask: manage version upgrades live from the app (the way myHEALTH does), so there's no hunting for a new file on GitHub each release. DONE: (1) the app is now ALSO published to a STABLE URL — files/personal/MotoPlay.html — that always holds the latest build; you bookmark it once. Because that URL serves the WHOLE app (not a thin redirect loader like myHEALTH's), it still works fully OFFLINE. (2) a tiny version manifest, motoplay_latest.json, names the current build; on the HOME/trips screen ONLY and ONLY when online (NEVER during a ride — the zero-per-ride-network, location-never-leaves-the-phone promise is untouched), the app quietly fetches it and, if a newer build is live, shows a green "MotoPlay vNN is live — tap to update" banner that reloads to the latest with a cache-busting ?u=NN. Offline, riding, or already-latest → it does nothing. (3) your rides / settings / fuel carry over automatically across updates (every build shares the same origin, so localStorage persists). NEW JS: APP_VER + chkUpdate() + showUpdBanner() + the #updBanner UI; hooked into show('scr-trips') and the window 'online' event; throttled to at most once / 30 min; a declined version is remembered per-install (cfg.updDismiss). The old numbered MotoPlay_vNN pages are being removed from the public GitHub Pages site (GitHub Pages has no private setting; private copies stay in OneDrive); MotoPlay.html (latest) stays public. Built on v54; every feature + earlier view untouched.)
    (v54: PERSISTENT ESSENTIALS HUD + SPEED-CAMERA ALERTS + FULL VISUAL REVAMP. New ask (with a mock-up): keep the essential info — current speed, the area speed limit, and the bus-lane alert — ALWAYS visible on EVERY ride screen (dashboard, pace, map…), not just the dashboard; on the map keep it but uncluttered; ADD a camera icon that stays grey and FLASHES YELLOW in a speed-camera zone; and do a full design refresh ("a good new look", my own aesthetics). DONE: (1) PERSISTENT HUD — a single pinned strip (#rideHud) now sits above the swipe-pager, so live speed · speed-limit roundel · camera icon · bus-lane status show on EVERY page. The big live speed + the roundel/bus moved OUT of the dashboard and OFF the map overlay into this one strip (so the map is no longer crowded by a second copy). It always shows all four essentials with honest neutral states (no GPS → "—" / "waiting…"; valid fix but no bus lane → "none nearby"). (2) SPEED CAMERAS — a one-time OSM extract of Singapore highway=speed_camera nodes (217 → 204 after a 20 m de-dupe) is baked in (~4 KB) and matched ON-DEVICE by proximity (within ~300 m, 40 m exit hysteresis), keyless/offline exactly like the speed + bus data; the camera icon is grey normally and FLASHES YELLOW (1.05 s, under the WCAG 2.3.1 3-flashes/s guidance) inside a camera zone. New JS: SL_CAM_RAW + SL.cams/cgrid + slCamNear + the slInit camera grid + slTick proximity match. (3) OVER THE LIMIT still flashes the roundel yellow/red/white with its number kept BLACK (v53 behaviour); now the big current-speed number also turns red when over (still fully readable, never a strobe). (4) REVAMP — a new "Midnight Cockpit" palette (deeper, cooler, a crisp mint accent + a camera yellow), gradient/elevated cards + buttons, a radial cockpit glow and refined type, applied through design tokens so every screen refreshes without touching the feature logic. All speed/bus/public-holiday data + matching, nav, pal, pace and v42 are untouched; v53's advisory limits (untagged expressway→90, under-viaduct match, over-flash on assumed-50) and the ~mid-2027 PH refresh still stand. A post-build review pass also added a Reduce-Motion fallback — with the OS "Reduce Motion" setting on, the camera / bus / over-limit indicators hold a STEADY alert colour instead of strobing (matching how the app already gates its pace bar + gauge needle), so the info stays fully visible without any motion. Built on v53; all earlier views untouched.)
@@ -539,6 +540,10 @@
   .pf-dot{position:absolute;top:6px;width:16px;height:16px;border-radius:50%;transition:left .6s ease}
   .pf-dot.you{background:var(--accent);box-shadow:0 0 0 4px rgba(47,210,122,.22);z-index:2}
   .pf-dot.ghost{background:var(--dim2)}
+  .pacestat{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--panel);margin-top:11px}   /* v57: simple pace status line under the dial */
+  .pacestat .ps-msg{flex:1;min-width:0;font-size:13.5px;font-weight:700;color:var(--fg)}
+  .pacestat .ps-calm{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+  .pacestat.pace-warn .ps-calm{color:var(--warn)} .pacestat.pace-bad .ps-calm{color:var(--crit)} .pacestat.pace-idle .ps-calm{color:var(--dim)}
   /* v29: dedicated Pace page — big live risk gauge + chips */
   .rp-page[data-pg="pace"]{gap:10px;justify-content:center}   /* v39: centre the gauge stack so there's no empty block beneath the pacemeter */
   .pgauge-wrap{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:12px 12px 14px;
@@ -743,8 +748,13 @@
     background:#19212e;border:1px solid var(--line2);color:#6e7c8f;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
   .slcam svg{display:block}
   .slcam.on{animation:slcamflash 1.05s steps(1,end) infinite;box-shadow:0 0 11px rgba(255,210,30,.55)}
+  .slrain{display:none;flex-direction:column;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:#2a1206;border:5px solid var(--warn);box-shadow:0 2px 7px rgba(0,0,0,.33);flex:0 0 auto;line-height:1}   /* v57: rain-ahead roundel — hidden until rain is near */
+  .slrain.on{display:flex;animation:slcamflash 1.05s steps(1,end) infinite}
+  .slrain-i{font-size:17px}
+  .slrain-km{font-size:9px;font-weight:800;color:#ffcf96;margin-top:1px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
   @keyframes slcamflash{0%{background:var(--cam);border-color:#fff3b0;color:#0b0f14}50%{background:#2a2410;border-color:var(--cam);color:var(--cam)}}
   .rhud .slbus{max-width:144px;justify-self:end;margin:0;border-radius:12px}
+  .rhud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;justify-self:end;min-width:0}   /* v57: right stack — bus-lane alert with the rain roundel under it (mirrors the left stack) */
   .slbus.none{background:#141b26;border-color:var(--line2);color:var(--dim);opacity:1;filter:none}
   .slbus.none .slbus-s{color:var(--dim);font-weight:700}
   .dash-advisory{flex:0 0 auto;margin:0 0 2px;text-align:left;opacity:.85}
@@ -753,13 +763,15 @@
     .slcam.on{animation:none;background:var(--cam);border-color:#fff3b0;color:#0b0f14}
     .slsign.over{animation:none;background:#ffe3e3;border-color:#ff5a5a}
     .slbus.on{animation:none;background:#1f74e0;border-color:#9ac6ff}
+    .slrain.on{animation:none;background:var(--cam);border-color:#fff3b0}
+    .slrain.on .slrain-km{color:#0b0f14}
   }
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><span id="brandName">MotoPlay</span><small id="recBadge">MOTOPLAY · PHONE</small></div>
-  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v56</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
+  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v57</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
 </header>
 
 <div id="rainWarn" class="rainwarn hide"></div>
@@ -837,10 +849,14 @@
         </div>
       </div>
       <div class="rhud-spd" id="slhSpeedWrap"><div class="val" id="rSpeed">0</div><div class="unit" id="rSpeedU">KM/H</div></div>
-      <div class="slbus none" id="slhBus">
-        <span class="slbus-t">🚌 BUS LANE</span>
-        <span class="slbus-h" id="slhBusH"></span>
-        <span class="slbus-s" id="slhBusS">waiting…</span>
+      <div class="rhud-right">
+        <div class="slbus none" id="slhBus">
+          <span class="slbus-t">🚌 BUS LANE</span>
+          <span class="slbus-h" id="slhBusH"></span>
+          <span class="slbus-s" id="slhBusS">waiting…</span>
+        </div>
+        <!-- v57: rain-ahead roundel — right side, UNDER the bus-lane alert (symmetric with the left stack, keeps the HUD uncluttered); hidden until rain is near, then flashes yellow (🧥 2km / 🧥 now) -->
+        <div class="slrain" id="slhRain" title="rain ahead" aria-hidden="true"><span class="slrain-i">🧥</span><span class="slrain-km" id="slhRainKm"></span></div>
       </div>
     </div>
     <div class="note hide rp-coach" id="rideCoach">
@@ -861,32 +877,8 @@
             <span class="rtc-txt"><b id="rtLeft">– –</b><span id="rtSub">ride left</span></span>
           </button>
         </div>
-        <!-- v26: pacemeter cube — rewards a calm pace, warns on risk (visual only). Rotates A/B/C, "saved vs risk" featured. -->
-        <div class="pace pace-idle" id="paceBox">
-          <div class="pace-hd"><span id="paceTag">SAVED vs RISK</span><span class="pace-grn" id="paceGreen">🟢 —</span></div>
-          <div class="pace-stage" id="paceStage">
-            <div class="pace-face on" data-f="a">
-              <div class="pf-row">
-                <div class="pf-save"><b id="pA_saved">—</b><span>time saved</span></div>
-                <div class="pf-vs">vs</div>
-                <div class="pf-risk"><b id="pA_risk">—</b><span>crash risk</span></div>
-              </div>
-              <div class="pf-msg" id="pA_msg">Ready — ride smooth.</div>
-            </div>
-            <div class="pace-face" data-f="b">
-              <div class="pf-row">
-                <div class="pf-save"><b id="pB_add">—</b><span>time saved</span></div>
-                <div class="pf-vs">but</div>
-                <div class="pf-risk"><b id="pB_cost">—</b><span>crash risk</span></div>
-              </div>
-              <div class="pf-msg">Little time. Lots of risk.</div>
-            </div>
-            <div class="pace-face" data-f="c">
-              <div class="pf-track"><div class="ln"></div><div class="pf-dot ghost" id="pC_ghost" style="left:4%"></div><div class="pf-dot you" id="pC_you" style="left:4%"></div></div>
-              <div class="pf-row" style="align-items:baseline"><div class="pf-save" style="flex:0 0 auto"><b id="pC_gap">—</b><span>your lead</span></div><div class="pf-msg" id="pC_msg" style="margin:0 0 0 12px">Rolling…</div></div>
-            </div>
-          </div>
-        </div>
+        <!-- v57: the pacemeter cube moved to the Pace page (below the dial) to declutter the dashboard -->
+
         <div class="imustat" id="imuStat"><span class="dot"></span><span id="imuStatTxt">IMU: auto-sets “forward” on your first firm pull — just ride</span></div>
         <button class="pillionbtn" id="pillionBtn" aria-pressed="false">
           <span class="pi" id="pillionIcon">👤</span>
@@ -1028,12 +1020,17 @@
             <div class="col"><b id="pgRisk">–</b><span>crash energy</span></div>
           </div>
         </div>
+        <!-- v57: simple pace status — the old rotating dashboard cube, reduced to one calm/warn/risk line + calm%, sitting right under the dial -->
+        <div class="pacestat pace-idle" id="paceBox">
+          <span class="ps-msg" id="pA_msg">Ready — ride smooth.</span>
+          <span class="ps-calm" id="paceGreen">🟢 —</span>
+        </div>
         <div class="pgchips">
           <div class="pgchip"><b id="pgStreak">0:00</b><span>🔥 calm streak</span></div>
           <div class="pgchip"><b id="pgCalm">—</b><span>🟢 ride calm</span></div>
           <div class="pgchip"><b id="pgSpeed">0</b><span id="pgSpeedU">km/h now</span></div>
         </div>
-        <div class="pgmsg" id="pgMsg">Roll past ~12 km/h and the needle tracks how hard a crash would be at your speed versus a steady, efficient cruise — stay in the green and your calm streak climbs.</div>
+        <div class="pgmsg" id="pgMsg" hidden></div>
       </div>
       <!-- v38: the former Weather page is merged into the unified Map page above (#rideMap now lives there, with the rain field as a map layer) -->
 
@@ -1619,7 +1616,7 @@ window.addEventListener('online',updateNet);window.addEventListener('offline',up
    Offline-first is untouched: the stable URL serves the WHOLE app (not a redirect loader), this check
    runs ONLY on the trips/home screen while online, it is throttled, it sends no data, and it is a no-op
    during a ride. */
-var APP_VER=56;
+var APP_VER=57;
 try{ var _vb=$('appVer'); if(_vb)_vb.textContent='v'+APP_VER; }catch(e){}
 var _upd={t:0,pending:null};
 function chkUpdate(force){
@@ -2143,7 +2140,7 @@ function pgNeedleSet(v){ var n=$('pgNeedle'); if(!n)return; n.style.transform='r
 function paceUpdate(){
   var box=$('paceBox'); if(!box)return;
   var v=(rec&&rec._curKmh)||0, ref=pcRef(), idle=(v<12), band=pcBand(v);
-  box.className='pace pace-'+band;
+  box.className='pacestat pace-'+band;
   var saved=(v>0)?(10*3600*(1/ref-1/v)):0, risk=((v/ref)*(v/ref)-1)*100;
   pcTxt('pA_saved', idle?'—':(saved>0.5?('+'+pcFmtSec(saved)):'on pace'));
   pcTxt('pA_risk',  idle?'—':((risk>0.5?'+':'')+Math.round(Math.max(0,risk))+'%'));
@@ -2660,14 +2657,14 @@ function evalRain(pos,brg){   /* v26: real-time + cross-border. In SG = measured
 }
 function applyRain(r){ if(r&&(r.level==='here'||r.level==='ahead'))setRainWarn(r); else if(r&&r.level==='clear')setRainWarn(null); }
 function setRainWarn(r){
-  var el=$('rainWarn');
+  var el=$('slhRain'), km=$('slhRainKm');   /* v57: rain-ahead is now a compact HUD roundel (🧥 2km / 🧥 now), not a full-width top banner */
   if(r&&(r.level==='here'||r.level==='ahead')){
-    el.innerHTML='🧥 <b>Put your raincoat on.</b> <span>'+(r.level==='here'?'Rain on you now.':('Rain ~'+r.km+' km ahead.'))+'</span><button id="rainX">Dismiss</button>';
-    el.classList.remove('hide'); el.classList.add('on');
-    $('rainX').onclick=function(){ el.classList.add('hide'); el.classList.remove('on'); rainMutedUntil=Date.now()+900000; };
-    beep();
-    if(rec)rideWxRefresh();   /* v38: a rain warning lights the rain layer on the unified Map page; the map is a swipe page now, so we no longer force-swing the pager to it */
-  } else { el.classList.add('hide'); el.classList.remove('on'); }
+    var was=el&&el.classList.contains('on');
+    if(km)km.textContent=(r.level==='here'?'now':(r.km+'km'));
+    if(el)el.classList.add('on');
+    if(!was)beep();            /* beep once on the transition into rain, not on every 45s recheck */
+    if(rec)rideWxRefresh();    /* a rain warning lights the rain layer on the unified Map page */
+  } else { if(el)el.classList.remove('on'); }
 }
 function beep(){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); var o=actx.createOscillator(),g=actx.createGain();
   o.connect(g);g.connect(actx.destination);o.type='sine';o.frequency.value=880;g.gain.value=0.0001;
@@ -3028,24 +3025,36 @@ function navSetMode(m){ Nav.mode=m;
 var GEO_SG_BBOX='103.59,1.15,104.10,1.48';   /* minLon,minLat,maxLon,maxLat — Singapore */
 function geoPhotonUrl(q){
   return 'https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lang=en&lat=1.3521&lon=103.8198&bbox='+GEO_SG_BBOX; }
+/* v57: on-device place aliases — a short local name the global geocoder can't resolve (e.g. the
+   "SUSS" acronym, which OpenStreetMap doesn't tag) jumps straight to a known Singapore pin with NO
+   network call, and is prepended ABOVE the live results so "suss clementi" still lists Clementi Rd
+   etc. below. \bsuss\b matches "suss" as a whole word so "Sussex" never triggers it. Works offline
+   too. Both search paths (Navigate + in-ride "Where to?") run geoAliases(). */
+var GEO_ALIASES=[
+  {re:/\bsuss\b/i, label:'Singapore University of Social Sciences (SUSS), Clementi Rd', lat:1.32927, lon:103.77621}
+];
+function geoAliases(q){ q=(q||'').trim(); if(!q)return [];
+  return GEO_ALIASES.filter(function(a){return a.re.test(q);}).map(function(a){return {lat:a.lat,lon:a.lon,label:a.label};}); }
 function navGeocode(q){ q=(q||'').trim(); if(!q)return;
-  if(!navigator.onLine){ navStatus('Search needs internet — showing recent places'); navRenderRecent(); return; }
-  if(Nav.cache[q]){ navRenderResults(Nav.cache[q]); return; }
+  var al=geoAliases(q);   /* v57: local aliases (e.g. "suss" → SUSS campus) go first, and work offline */
+  if(!navigator.onLine){ if(al.length){ navRenderResults(al); return; } navStatus('Search needs internet — showing recent places'); navRenderRecent(); return; }
+  if(Nav.cache[q]){ navRenderResults(al.concat(Nav.cache[q])); return; }
   navStatus('Searching “'+q+'”…');
   var url=geoPhotonUrl(q);
   fetchJson(url,8000).then(function(j){
     var feats=(j&&j.features)||[], list=feats.map(function(f){ var c=(f.geometry&&f.geometry.coordinates)||[], p=f.properties||{};
       var lbl=[p.name,p.street,(p.city||p.district||p.state)].filter(Boolean).join(', ')||p.name||q;
       return {lat:+c[1],lon:+c[0],label:lbl}; }).filter(function(d){return isFinite(d.lat)&&isFinite(d.lon);});
-    if(!list.length){ navNominatim(q); return; }
-    Nav.cache[q]=list; navRenderResults(list);
-  }).catch(function(){ navNominatim(q); }); }
-function navNominatim(q){   /* fallback, submit-only (never per-keystroke, per Nominatim policy) */
+    if(!list.length){ navNominatim(q,al); return; }
+    Nav.cache[q]=list; navRenderResults(al.concat(list));
+  }).catch(function(){ navNominatim(q,al); }); }
+function navNominatim(q,al){   /* fallback, submit-only (never per-keystroke, per Nominatim policy) */
+  al=al||geoAliases(q);   /* v57 */
   var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=sg&q='+encodeURIComponent(q);
   fetchJson(url,8000).then(function(arr){ var list=(arr||[]).map(function(r){ return {lat:parseFloat(r.lat),lon:parseFloat(r.lon),label:(r.display_name||q)}; }).filter(function(d){return isFinite(d.lat)&&isFinite(d.lon);});
-    if(!list.length){ navStatus('No places found for “'+q+'”'); navRenderResults([]); return; }
-    Nav.cache[q]=list; navRenderResults(list);
-  }).catch(function(){ navStatus('Search unavailable right now — try again in a moment'); }); }
+    if(!list.length){ if(al.length){ navRenderResults(al); return; } navStatus('No places found for “'+q+'”'); navRenderResults([]); return; }
+    Nav.cache[q]=list; navRenderResults(al.concat(list));
+  }).catch(function(){ if(al.length){ navRenderResults(al); return; } navStatus('Search unavailable right now — try again in a moment'); }); }
 function navRenderResults(list){ var box=$('navResults'); if(!box)return;
   navStatus(list.length?'Tap a result to route there':navStatus());
   if(!list||!list.length){ box.innerHTML=''; box.hidden=true; return; }
@@ -4448,20 +4457,21 @@ function rideWhereOpen(){ var s=$('navWhereScrim'); if(!s)return; s.classList.ad
   if(_rideWhereT)clearInterval(_rideWhereT); _rideWhereT=setInterval(function(){ var sc=$('navWhereScrim'); if(sc&&sc.classList.contains('on'))rideWhereRenderPals(); else { clearInterval(_rideWhereT); _rideWhereT=null; } },2500); }
 function rideWhereClose(){ var s=$('navWhereScrim'); if(s)s.classList.remove('on'); if(_rideWhereT){ clearInterval(_rideWhereT); _rideWhereT=null; } }
 function rideWhereSearch(q){ q=(q||'').trim(); if(!q)return; var st=$('rideNavWhoStatus');
-  if(!navigator.onLine){ if(st)st.textContent='Offline — search needs internet'; return; }
+  var al=geoAliases(q);   /* v57: local aliases (e.g. "suss") go first, and work offline */
+  if(!navigator.onLine){ if(al.length){ rideWhereRenderResults(al); return; } if(st)st.textContent='Offline — search needs internet'; return; }
   if(st)st.textContent='Searching “'+q+'”…';
   var url=geoPhotonUrl(q);
   fetchJson(url,8000).then(function(j){ var feats=(j&&j.features)||[];
     var list=feats.map(function(f){ var c=(f.geometry&&f.geometry.coordinates)||[], p=f.properties||{};
       var lbl=[p.name,p.street,(p.city||p.district||p.state)].filter(Boolean).join(', ')||p.name||q;
       return {lat:+c[1],lon:+c[0],label:lbl}; }).filter(function(d){return isFinite(d.lat)&&isFinite(d.lon);});
-    if(!list.length){ rideWhereNominatim(q); return; } rideWhereRenderResults(list);
-  }).catch(function(){ rideWhereNominatim(q); }); }
-function rideWhereNominatim(q){ var st=$('rideNavWhoStatus');
+    if(!list.length){ rideWhereNominatim(q,al); return; } rideWhereRenderResults(al.concat(list));
+  }).catch(function(){ rideWhereNominatim(q,al); }); }
+function rideWhereNominatim(q,al){ var st=$('rideNavWhoStatus'); al=al||geoAliases(q);   /* v57 */
   var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=sg&q='+encodeURIComponent(q);
   fetchJson(url,8000).then(function(arr){ var list=(arr||[]).map(function(r){ return {lat:parseFloat(r.lat),lon:parseFloat(r.lon),label:(r.display_name||q)}; }).filter(function(d){return isFinite(d.lat)&&isFinite(d.lon);});
-    if(!list.length){ if(st)st.textContent='No places found for “'+q+'”'; return; } rideWhereRenderResults(list);
-  }).catch(function(){ if(st)st.textContent='Search unavailable right now — try again in a moment'; }); }
+    if(!list.length){ if(al.length){ rideWhereRenderResults(al); return; } if(st)st.textContent='No places found for “'+q+'”'; return; } rideWhereRenderResults(al.concat(list));
+  }).catch(function(){ if(al.length){ rideWhereRenderResults(al); return; } if(st)st.textContent='Search unavailable right now — try again in a moment'; }); }
 function rideWhereRenderResults(list){ var box=$('rideNavResults'); if(!box)return; var st=$('rideNavWhoStatus'); if(st)st.textContent='Tap a place to navigate there';
   var html=''; list.forEach(function(d,i){ html+='<button type="button" class="pal-buddy ride-nav-res" data-i="'+i+'"><span class="pal-buddy-dot" style="background:#c98bff"></span><span class="pal-buddy-name">'+navEsc(d.label)+'</span><span class="pal-buddy-meta">📍 place</span></button>'; });
   box.innerHTML=html; box._list=list; box.hidden=false; }
