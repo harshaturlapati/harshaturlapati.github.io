@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- MotoPlay — MotoPlay_v57.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+<!-- MotoPlay — MotoPlay_v58.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+   (v58: DE-CLUTTER, round 2 — a text-density pass with NO behaviour change (v57's functionality is kept exactly). The verbose one-time "hint" paragraphs that had stacked up are trimmed to short, glanceable lines: on the HOME screen the four big menu buttons no longer each carry a full sentence underneath — just a terse tag that keeps the online/offline note; the in-ride MORE page's two long explainers, the Fuel and Backup intros, the Dashboard OSM-advisory line, the trip-detail rain note, and the Find-a-pal / Navigate / Live-map explainers are all cut to one short line each (chosen by a fan-out survey + adversarial safety check — every online/offline, safety and feature fact kept; JS-written labels left alone). Every button, field, control and analytics tile is untouched — only wording was shortened. Built on v57.)
    (v57: DECLUTTER + SUSS SHORTCUT — three changes, one build. (1) SUSS place-search shortcut: typing "suss" (matched as a whole word, so "Sussex" never triggers it) now lists the SUSS campus on Clementi Rd as the FIRST result — with NO network call, so it works offline too — then the live Singapore results below; the global geocoder can't resolve the "SUSS" acronym (OpenStreetMap doesn't tag it), so this tiny on-device alias table fills the gap. Both search paths (Navigate + in-ride "Where to?") use it. (2) The rain warning is no longer a big top banner that covered the speed readout — it is now a compact 🧥 roundel in the persistent HUD that stays HIDDEN until rain is near, then appears FLASHING YELLOW with the distance (🧥 2km / 🧥 now), exactly like the speed-limit + camera roundels; it beeps once on the transition into rain, and clears itself when the rain passes. (3) DE-CLUTTER: the big green rotating "SAVED vs RISK" pace cube is OFF the dashboard (now much cleaner); pace lives solely on the Pace page, where a simple one-line "🟢 Sweet spot — calm" status box now sits right under the green-amber-red dial, and the long explainer paragraph is gone. Every analytics tile (gear, battery, lean, accel/brake, cornering, engine vibe, distance, time, maxes) is untouched. Built on v56; every feature preserved.)
    (v56: LOCAL PLACE SEARCH — the Navigate / "Where to?" place search now stays inside Singapore. It was listing far-away same-named streets (searching "suss clementi" returned Sussex, England) because the Photon geocoder's lat/lon was only a SOFT bias, so a strong text match abroad outranked the local road — and that non-empty result blocked the SG-restricted Nominatim fallback. FIX: add Photon's &bbox= (a hard Singapore bounding box) so it only returns SG places, keeping the FIXED SG-centre bias the app always used (a public coordinate, NOT the rider's position — so the search still attaches no personal location), via one shared geoPhotonUrl() helper used by BOTH search paths. Verified against the live API: "suss clementi" / "clementi" now return Clementi Rd / Clementi Crescent, Singapore. Built on v55; every other feature + view untouched.)
    (v55: LIVE SELF-UPDATE — bookmark ONE URL and never download a fresh file again. New ask: manage version upgrades live from the app (the way myHEALTH does), so there's no hunting for a new file on GitHub each release. DONE: (1) the app is now ALSO published to a STABLE URL — files/personal/MotoPlay.html — that always holds the latest build; you bookmark it once. Because that URL serves the WHOLE app (not a thin redirect loader like myHEALTH's), it still works fully OFFLINE. (2) a tiny version manifest, motoplay_latest.json, names the current build; on the HOME/trips screen ONLY and ONLY when online (NEVER during a ride — the zero-per-ride-network, location-never-leaves-the-phone promise is untouched), the app quietly fetches it and, if a newer build is live, shows a green "MotoPlay vNN is live — tap to update" banner that reloads to the latest with a cache-busting ?u=NN. Offline, riding, or already-latest → it does nothing. (3) your rides / settings / fuel carry over automatically across updates (every build shares the same origin, so localStorage persists). NEW JS: APP_VER + chkUpdate() + showUpdBanner() + the #updBanner UI; hooked into show('scr-trips') and the window 'online' event; throttled to at most once / 30 min; a declined version is remembered per-install (cfg.updDismiss). The old numbered MotoPlay_vNN pages are being removed from the public GitHub Pages site (GitHub Pages has no private setting; private copies stay in OneDrive); MotoPlay.html (latest) stays public. Built on v54; every feature + earlier view untouched.)
@@ -771,7 +772,7 @@
 <body>
 <header>
   <div class="brand"><span id="brandName">MotoPlay</span><small id="recBadge">MOTOPLAY · PHONE</small></div>
-  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v57</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
+  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v58</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
 </header>
 
 <div id="rainWarn" class="rainwarn hide"></div>
@@ -816,16 +817,16 @@
     </button>
 
     <button class="bigbtn ghostbig" id="liveMapBtn">🗺️ &nbsp;Live map &amp; weather</button>
-    <div class="hint">See where you are and the clouds/rain around you now (needs internet)</div>
+    <div class="hint">Your position + live rain nearby · online</div>
 
     <button class="bigbtn ghostbig" id="palBtn">🤝 &nbsp;Find a riding pal</button>
-    <div class="hint">Share a room code with a friend and an arrow points you to each other, live (needs internet)</div>
+    <div class="hint">A live arrow points you and a friend to each other · online</div>
 
     <button class="bigbtn ghostbig" id="navBtn">🧭 &nbsp;Navigate to a place or pal</button>
-    <div class="hint">Search for any place (or pick a pal) and get a road route with distance, ETA and a big arrow pointing the way (needs internet; the arrow works offline)</div>
+    <div class="hint">Road route, ETA + a big arrow to any place or pal · arrow works offline</div>
 
     <button class="bigbtn ghostbig" id="statsBtn">📊 &nbsp;Analytics</button>
-    <div class="hint">Totals, trends and riding patterns across all your saved rides (works offline)</div>
+    <div class="hint">Totals, trends + riding patterns · offline</div>
 
     <div>
       <div class="caption" style="margin-bottom:8px">Your saved rides</div>
@@ -868,7 +869,7 @@
       <!-- DASHBOARD (the live-data screen) -->
       <div class="rp-page dash" data-pg="dash">
         <!-- v54: live speed + speed-limit roundel + camera + bus now live in the persistent HUD above (shown on every page). The OSM advisory stays here. -->
-        <div class="sl-note dash-advisory">speed limit &amp; cameras from OpenStreetMap · advisory — obey posted signs</div>
+        <div class="sl-note dash-advisory">speed limit &amp; cameras · OpenStreetMap · advisory — obey posted signs</div>
         <!-- v26: estimated gear + battery "ride time left" clock -->
         <div class="dashtop">
           <div class="gearbox"><div class="gk">GEAR (est.)</div><div class="gv"><span id="gearNum">–</span><i class="gdot" id="gearDot" title="confidence"></i></div></div>
@@ -1051,11 +1052,11 @@
         </div>
         <div class="caption" style="margin-top:4px">Main-map base</div>
         <div class="seg baseseg" id="rideBaseSeg"><button data-b="dark" class="on">Dark</button><button data-b="sat">Satellite</button><button data-b="streets">Streets</button></div>
-        <div class="hint" id="rideWxNote" style="text-align:left">Sets the basemap for the Map page — your route, live rain and pals on one screen. Swipe to the Map any time; it follows you. Needs internet for the map tiles &amp; rain — offline it falls back to a tile-less route trace, and your route &amp; stats always record.</div>
+        <div class="hint" id="rideWxNote" style="text-align:left">Basemap for the Map page. Offline, it falls back to a route trace — your ride always records.</div>
         <!-- v39: enable/switch pal riding mid-ride via the on-screen keypad (openTextPad) — type a pal's code to JOIN, or leave it blank to MINT a fresh code; the keypad never arms iOS "Undo Typing" the way a native field would -->
         <div class="caption" style="margin-top:6px">Ride with a pal</div>
         <button class="btn" id="ridePalBtn" style="width:100%">👥 Ride with a pal</button>
-        <div class="hint" id="ridePalHint" style="text-align:left">Shares your live position with friends in the same room code and shows everyone on the Map page — with a direction arrow to the pal you pick — all while this ride keeps recording. Tap to open the on-screen keypad: <b>type a friend's code to join theirs</b>, or leave it blank to mint a fresh code to read out. Switch rooms any time, even mid-ride — no exit and restart.</div>
+        <div class="hint" id="ridePalHint" style="text-align:left">Share your live position on a room code — everyone shows on the Map, your ride still records. Tap: <b>enter a friend's code to join</b>, or leave it blank to mint one. Switch any time.</div>
       </div>
       <!-- v38: the former Pal pager page is folded into the unified Map page's #ridePalPanel overlay (rpal* IDs live there now); the standalone scr-pal screen and palRender() dual-write are unchanged. -->
       <!-- v38: the former Navigate pager page is folded into the unified Map page's #rideNavHud overlay (rpNav* IDs live there now); the standalone scr-nav screen and navRender()/navRoute() dual-write are unchanged. -->
@@ -1083,7 +1084,7 @@
       <button class="btn blue" id="tripWxBtn">🌧 Rain: off</button>
     </div>
     <div class="seg baseseg" id="tripBaseSeg"><button data-b="dark" class="on">Dark</button><button data-b="sat">Satellite</button><button data-b="streets">Streets</button></div>
-    <div class="hint" id="tripWxHint">Rain-forecast shading (Singapore NEA) — colour = forecast rain intensity (green = light → red = heavy). Drawn on-device from weather data, so no map tiles and no "Zoom Level Not Supported" boxes. (Shows weather now, not when you rode.)</div>
+    <div class="hint" id="tripWxHint">Rain-forecast shading (Singapore NEA), drawn on-device — no map tiles. Shows weather now, not when you rode.</div>
     <div class="wxlegend" id="tripWxLegend"><span style="color:var(--dim2)">clear = nothing</span><span><i style="background:#2ecc71"></i>light</span><span><i style="background:#f1c40f"></i>moderate</span><span><i style="background:#e67e22"></i>heavy</span><span><i style="background:#e74c3c"></i>intense</span></div>
 
     <div class="stats three" id="tripStats"></div>
@@ -1122,10 +1123,10 @@
       <div class="wxinfo" id="liveWx"></div>
       <div class="rp-radar"><button class="rp-radarbtn" id="liveRadarPlay">▶</button><span id="liveRadarTime">radar</span></div>
     </div>
-    <div class="hint">Green dot = you. The <b>Rain</b> overlay shades where rain is forecast for the next ~2 h (green = light → red = heavy), from Singapore's NEA. It's drawn on your phone from weather data — no map tiles — so it works on any network and can't show "Zoom Level Not Supported" boxes.</div>
+    <div class="hint">Green dot = you. The <b>Rain</b> overlay shades where rain is forecast for the next ~2 h, from Singapore's NEA — drawn on your phone (no map tiles), so it works on any network.</div>
     <div class="hint">Rain warnings follow your GPS direction of travel — a web page can't read your Google&nbsp;Maps route — and check NEA rain ahead.</div>
     <div class="wxlegend" id="liveWxLegend"><span style="color:var(--dim2)">clear = nothing</span><span><i style="background:#2ecc71"></i>light</span><span><i style="background:#f1c40f"></i>moderate</span><span><i style="background:#e67e22"></i>heavy</span><span><i style="background:#e74c3c"></i>intense</span></div>
-    <div class="note hide" id="mapMsg">This needs internet. Connect to mobile data or Wi-Fi (not the bike's camera Wi-Fi) to load the map and weather.</div>
+    <div class="note hide" id="mapMsg">Needs internet — connect to mobile data or Wi-Fi (not the bike's camera Wi-Fi).</div>
     <div class="row">
       <button class="btn blue" id="liveWxBtn">🌧 Rain: on</button>
       <button class="btn" id="liveRefresh">Refresh weather</button>
@@ -1140,7 +1141,7 @@
 
     <!-- SETUP -->
     <div id="palSetup">
-      <p class="sub">You and your friends all open MotoPlay and enter the <b>same room code</b>. Everyone then shows up live on one map — a parchment name-scroll over each rider's dot — and a big arrow points you toward whichever pal you pick (the nearest by default). Positions are relayed live and <b>never stored</b> — each one is encrypted with your room code, so the relay only ever sees scrambled data.</p>
+      <p class="sub">You and your friends open MotoPlay and enter the <b>same room code</b>. Everyone then shows up live on one map, and a big arrow points to whichever pal you pick (nearest by default). Positions are <b>never stored</b> — each is encrypted with your room code, so the relay only sees scrambled data.</p>
       <label class="fld">Your name / plate (shown to your pal)
         <input id="palHandleIn" type="text" placeholder="e.g. Alex or ABC 1234 D" maxlength="24" autocomplete="off" readonly>
       </label>
@@ -1187,7 +1188,7 @@
         <button class="btn danger" id="palLeaveBtn" style="flex:0;min-width:118px">Leave</button>
       </div>
       <div class="hint" id="palRoute" style="text-align:left"></div>
-      <div class="hint">The map keeps everyone in view as you ride — tap a name-scroll on the map or a buddy in the list to aim the arrow at that pal. Tap <b>Road route</b> for distance &amp; time by road to them. Keep this screen open to keep sharing — leaving stops it at once.</div>
+      <div class="hint">The map keeps everyone in view — tap a name-scroll or a buddy in the list to aim the arrow at that pal. Tap <b>Road route</b> for distance &amp; time by road. Keep this screen open to keep sharing; leaving stops it at once.</div>
     </div>
   </section>
 
@@ -1195,7 +1196,7 @@
   <section id="scr-nav" hidden>
     <button class="btn ghost" id="navBack" style="align-self:flex-start;flex:0;min-width:150px">‹ Back</button>
     <h2>Navigate</h2>
-    <p class="sub">Search for a place — or pick a pal — and get a road route with distance &amp; ETA, plus a big arrow pointing the way. Set it here while stopped; the arrow stays glanceable as you ride. <b>Search &amp; road route need internet</b>; the straight-line arrow &amp; distance work offline.</p>
+    <p class="sub">Search for a place or pick a pal to get a road route with distance &amp; ETA and a big arrow pointing the way — set it while stopped, glanceable as you ride. <b>Search &amp; road route need internet</b>; the straight-line arrow &amp; distance work offline.</p>
 
     <div class="seg" id="navModeSeg">
       <button id="navModePlace" class="on" type="button">📍 To a place</button>
@@ -1275,7 +1276,7 @@
   <!-- ===================== FUEL ===================== -->
   <section id="scr-fuel" hidden>
     <h2>Fuel</h2>
-    <p class="sub">Each fill-up: <b>snap the pump panel</b> (we tag the spot &amp; keep the photo) or just type the <b>litres</b>, and type the <b>odometer</b> from your dash. For an exact figure, <b>fill right to full</b> and keep the tick on — economy is then measured tank-to-tank.</p>
+    <p class="sub"><b>Snap the pump panel</b> (spot &amp; photo saved) or type the <b>litres</b>, and type the <b>odometer</b> from your dash. For exact economy, <b>fill right to full</b> and keep the tick on — measured tank-to-tank.</p>
     <div class="stats three">
       <div class="cell"><div class="k">Last fill</div><div class="v" id="fLast">—<small>km/L</small></div></div>
       <div class="cell"><div class="k">Average</div><div class="v" id="fAvg">—<small>km/L</small></div></div>
@@ -1319,7 +1320,7 @@
 
     <div class="card">
       <h3>💾 Save &amp; restore</h3>
-      <p class="sub">A backup is <b>one small file</b> with all your rides and fuel. Save it to your phone (Files app) or email it to yourself. If you ever clear Safari or change phone, tap <b>Restore</b> and pick that file to get everything back.</p>
+      <p class="sub"><b>One small file</b> with all your rides and fuel. Save it to your phone (Files app) or email it to yourself. If you clear Safari or change phone, tap <b>Restore</b> and pick it to get everything back.</p>
       <button class="bigbtn save" id="saveBtn2">💾 &nbsp;Save a backup file</button>
       <div class="hint" id="lastBackupLine">Not backed up yet</div>
       <button class="bigbtn load" id="restoreBtn2">📂 &nbsp;Restore from a file</button>
@@ -1616,7 +1617,7 @@ window.addEventListener('online',updateNet);window.addEventListener('offline',up
    Offline-first is untouched: the stable URL serves the WHOLE app (not a redirect loader), this check
    runs ONLY on the trips/home screen while online, it is throttled, it sends no data, and it is a no-op
    during a ride. */
-var APP_VER=57;
+var APP_VER=58;
 try{ var _vb=$('appVer'); if(_vb)_vb.textContent='v'+APP_VER; }catch(e){}
 var _upd={t:0,pending:null};
 function chkUpdate(force){
