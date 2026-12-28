@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- MotoPlay — MotoPlay_v58.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+<!-- MotoPlay — MotoPlay_v59.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+   (v59: LOOK - new in-app THEME SWITCHER, visual only (every v58 feature, control and data path is unchanged). A "Look" chip row at the bottom of the HOME screen re-skins the WHOLE app - home, in-ride HUD, dashboard, map, nav, analytics - by setting a data-theme on <html> that overrides the CSS design tokens the components already read. Seven looks: Carbon & Ember (DEFAULT - ember-on-carbon superbike-TFT), Daybreak, Aurora Glass, Track Day, Topo Trail, Riding Light, and Legacy (= the exact v58 "Midnight Cockpit"). The choice persists in cfg.theme; a tiny head script applies it before first paint (no flash); each look's display web-font lazy-loads once on first use and falls back to the system stack offline. Safety-critical speed-limit / bus-lane / camera signifiers keep their standard colours. Built on v58 - GOLDEN known-good v58 locked in _Archive.)
    (v58: DE-CLUTTER, round 2 — a text-density pass with NO behaviour change (v57's functionality is kept exactly). The verbose one-time "hint" paragraphs that had stacked up are trimmed to short, glanceable lines: on the HOME screen the four big menu buttons no longer each carry a full sentence underneath — just a terse tag that keeps the online/offline note; the in-ride MORE page's two long explainers, the Fuel and Backup intros, the Dashboard OSM-advisory line, the trip-detail rain note, and the Find-a-pal / Navigate / Live-map explainers are all cut to one short line each (chosen by a fan-out survey + adversarial safety check — every online/offline, safety and feature fact kept; JS-written labels left alone). Every button, field, control and analytics tile is untouched — only wording was shortened. Built on v57.)
    (v57: DECLUTTER + SUSS SHORTCUT — three changes, one build. (1) SUSS place-search shortcut: typing "suss" (matched as a whole word, so "Sussex" never triggers it) now lists the SUSS campus on Clementi Rd as the FIRST result — with NO network call, so it works offline too — then the live Singapore results below; the global geocoder can't resolve the "SUSS" acronym (OpenStreetMap doesn't tag it), so this tiny on-device alias table fills the gap. Both search paths (Navigate + in-ride "Where to?") use it. (2) The rain warning is no longer a big top banner that covered the speed readout — it is now a compact 🧥 roundel in the persistent HUD that stays HIDDEN until rain is near, then appears FLASHING YELLOW with the distance (🧥 2km / 🧥 now), exactly like the speed-limit + camera roundels; it beeps once on the transition into rain, and clears itself when the rain passes. (3) DE-CLUTTER: the big green rotating "SAVED vs RISK" pace cube is OFF the dashboard (now much cleaner); pace lives solely on the Pace page, where a simple one-line "🟢 Sweet spot — calm" status box now sits right under the green-amber-red dial, and the long explainer paragraph is gone. Every analytics tile (gear, battery, lean, accel/brake, cornering, engine vibe, distance, time, maxes) is untouched. Built on v56; every feature preserved.)
    (v56: LOCAL PLACE SEARCH — the Navigate / "Where to?" place search now stays inside Singapore. It was listing far-away same-named streets (searching "suss clementi" returned Sussex, England) because the Photon geocoder's lat/lon was only a SOFT bias, so a strong text match abroad outranked the local road — and that non-empty result blocked the SG-restricted Nominatim fallback. FIX: add Photon's &bbox= (a hard Singapore bounding box) so it only returns SG places, keeping the FIXED SG-centre bias the app always used (a public coordinate, NOT the rider's position — so the search still attaches no personal location), via one shared geoPhotonUrl() helper used by BOTH search paths. Verified against the live API: "suss clementi" / "clementi" now return Clementi Rd / Clementi Crescent, Singapore. Built on v55; every other feature + view untouched.)
@@ -71,6 +72,7 @@
    • STOP asks 'Confirm stop ride?' with a Cancel.  • Optional AUTO-ADVANCE cycles pages with per-screen hold times.
    No v10/earlier files touched; recording maths + analytics unchanged except the GPS gating above. v10 and earlier untouched.) -->
 <html lang="en">
+<script>try{var _c=JSON.parse(localStorage.getItem('ridelog.cfg.v1')||'{}');document.documentElement.setAttribute('data-theme',(_c&&_c.theme)||'carbon');}catch(e){try{document.documentElement.setAttribute('data-theme','carbon');}catch(_e){}}</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -91,6 +93,89 @@
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
   }
+
+  /* ===== v59 THEME ENGINE — each look overrides the design tokens the components already read, so the WHOLE app re-skins. Legacy = the v58 :root (Midnight Cockpit). Visual only. ===== */
+  :root{--display:var(--sans);--accent-glow:rgba(47,224,138,.20)}
+
+  /* Carbon & Ember — DEFAULT: ember-on-carbon superbike TFT */
+  :root[data-theme=carbon]{
+    --bg:#08090b;--bg2:#0f1116;--panel:#15171d;--panel2:#0f1116;--panelup:#1b2029;
+    --line:#282c34;--line2:#39414d;--fg:#eceff4;--dim:#9aa0ac;--dim2:#6a707a;
+    --accent:#ff6a1f;--accent2:#df1f2d;--accent-ink:#1b0600;--accent-glow:rgba(255,95,36,.32);
+    --warn:#ffb24a;--crit:#ef3a4a;--display:"Chakra Petch",var(--sans);
+  }
+  :root[data-theme=carbon] body{background-color:#08090b;background-image:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.015) 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(-45deg,rgba(0,0,0,.20) 0 1px,transparent 1px 5px),
+    radial-gradient(130% 85% at 50% -12%,#17202b 0%,#08090b 56%);background-attachment:fixed,fixed,fixed}
+
+  /* Daybreak — warm light */
+  :root[data-theme=daybreak]{
+    --bg:#fbf6ee;--bg2:#fce8d8;--panel:#ffffff;--panel2:#ffffff;--panelup:#ffffff;
+    --line:#ece4d6;--line2:#e3d8c6;--fg:#1e2430;--dim:#515a68;--dim2:#7c8596;
+    --accent:#f15a22;--accent2:#d5470f;--accent-ink:#ffffff;--accent-glow:rgba(241,90,34,.22);
+    --warn:#c2770f;--crit:#d23b3b;--blue:#2d6cdf;--cam:#c98a00;--display:"Outfit",var(--sans);
+    --shadow:0 1px 2px rgba(30,36,48,.06),0 16px 32px -18px rgba(30,36,48,.26);--shadow-sm:0 1px 2px rgba(30,36,48,.05),0 10px 20px -14px rgba(30,36,48,.18);
+  }
+  :root[data-theme=daybreak] body{background-color:#fbf6ee;background-image:radial-gradient(130% 85% at 50% -8%,#ffe9d3 0%,#fbf6ee 52%);background-attachment:fixed}
+
+  /* Aurora Glass — dark, frosted */
+  :root[data-theme=aurora]{
+    --bg:#060910;--bg2:#0a1430;--panel:rgba(255,255,255,.075);--panel2:rgba(8,13,27,.45);--panelup:rgba(255,255,255,.1);
+    --line:rgba(255,255,255,.17);--line2:rgba(255,255,255,.26);--fg:#eef3ff;--dim:rgba(232,240,255,.72);--dim2:rgba(232,240,255,.48);
+    --accent:#4ff0e0;--accent2:#2bbccf;--accent-ink:#04231f;--accent-glow:rgba(79,240,224,.3);--display:"Space Grotesk",var(--sans);
+  }
+  :root[data-theme=aurora] body{background-color:#060910;background-image:
+    radial-gradient(60% 40% at 18% 12%,rgba(79,240,224,.16),transparent 70%),
+    radial-gradient(55% 40% at 88% 22%,rgba(108,120,255,.16),transparent 70%),
+    radial-gradient(70% 50% at 50% 112%,rgba(170,90,255,.14),transparent 72%),
+    linear-gradient(165deg,#081226 0%,#0b1030 38%,#1a0f2e 72%,#060910 100%);background-attachment:fixed,fixed,fixed,fixed}
+  :root[data-theme=aurora] .card,:root[data-theme=aurora] .svc,:root[data-theme=aurora] .bigbtn.ghostbig,:root[data-theme=aurora] .note{backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+
+  /* Track Day — hi-vis hazard on tarmac, hard edges */
+  :root[data-theme=track]{
+    --bg:#0a0a0b;--bg2:#121214;--panel:#17181b;--panel2:#121214;--panelup:#1f2024;
+    --line:#34373d;--line2:#43474e;--fg:#f3f4f1;--dim:#9aa0a6;--dim2:#6a6f76;
+    --accent:#eaff00;--accent2:#c9dd00;--accent-ink:#141400;--accent-glow:rgba(234,255,0,.22);
+    --radius:5px;--radius-lg:7px;--display:"Anton",var(--sans);
+  }
+  :root[data-theme=track] body{background:#0a0a0b}
+  :root[data-theme=track] header{border-bottom:3px solid var(--accent)}
+  :root[data-theme=track] header .brand,:root[data-theme=track] h2{letter-spacing:.6px}
+
+  /* Topo Trail — parchment + sepia contours, forest ink */
+  :root[data-theme=topo]{
+    --bg:#f1e7d1;--bg2:#e6d8b8;--panel:#fbf4e3;--panel2:#f4ebd5;--panelup:#fbf4e3;
+    --line:#e0d0a9;--line2:#c7c6a3;--fg:#15291c;--dim:#38503f;--dim2:#73816b;
+    --accent:#d4632a;--accent2:#af4c1b;--accent-ink:#fff4e6;--accent-glow:rgba(212,99,42,.22);
+    --warn:#b5731a;--crit:#b23b2a;--blue:#2d6cdf;--cam:#b58700;--display:"Fraunces",var(--sans);
+  }
+  :root[data-theme=topo] body{background-color:#f1e7d1;background-image:
+    repeating-radial-gradient(circle at 72% 26%,rgba(165,135,92,.18) 0 1.5px,transparent 1.5px 22px),
+    repeating-radial-gradient(circle at 18% 88%,rgba(165,135,92,.13) 0 1.5px,transparent 1.5px 26px);background-attachment:fixed,fixed}
+
+  /* Riding Light — warm oat minimal, petrol accent */
+  :root[data-theme=riding]{
+    --bg:#f3efe6;--bg2:#fbf8f1;--panel:#fbf8f1;--panel2:#fcfaf5;--panelup:#ffffff;
+    --line:#e7e0d1;--line2:#dbd2c0;--fg:#262420;--dim:#6c665a;--dim2:#a69e8e;
+    --accent:#3c6e64;--accent2:#274a43;--accent-ink:#f3efe6;--accent-glow:rgba(39,74,67,.2);
+    --warn:#b5731a;--crit:#b23b2a;--blue:#2d6cdf;--cam:#b8912a;--display:"Fraunces",var(--sans);
+  }
+  :root[data-theme=riding] body{background:#f3efe6}
+
+  /* Light looks: the hardcoded dark "active segment" would be dark-on-dark */
+  :root[data-theme=daybreak] .seg button.on,:root[data-theme=topo] .seg button.on,:root[data-theme=riding] .seg button.on{background:var(--accent);color:var(--accent-ink)}
+  :root[data-theme=daybreak] .note,:root[data-theme=topo] .note,:root[data-theme=riding] .note{background:var(--panel2);border-color:var(--line2);color:var(--dim)}
+
+  /* Look switcher (home screen) */
+  .lookwrap{display:flex;flex-direction:column;gap:8px}
+  .themebar{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none}
+  .themebar::-webkit-scrollbar{display:none}
+  .themechip{flex:0 0 auto;appearance:none;border:1px solid var(--line2);background:var(--panel);color:var(--dim);
+    border-radius:999px;padding:9px 14px;font-size:13px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  .themechip.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+  .themechip:active{transform:translateY(1px)}
+
   *{box-sizing:border-box}
   html,body{height:100%}
   body{margin:0;background:radial-gradient(130% 85% at 50% -12%, #101a28 0%, var(--bg) 54%) fixed;color:var(--fg);font-family:var(--sans);
@@ -103,7 +188,7 @@
 
   header{display:flex;align-items:center;justify-content:space-between;gap:10px;
     padding:14px 16px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-  header .brand{font-weight:800;letter-spacing:1px;font-size:17px}
+  header .brand{font-family:var(--display);font-weight:800;letter-spacing:1px;font-size:17px}
   header .brand small{display:block;color:var(--dim2);font-weight:700;letter-spacing:2px;font-size:9px;margin-top:3px}
   .hstat{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:11px;font-family:var(--mono)}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--crit);vertical-align:-1px}
@@ -111,15 +196,15 @@
 
   main{padding:16px 16px 92px;max-width:720px;margin:0 auto}
   section{display:flex;flex-direction:column;gap:14px}
-  h2{margin:2px 0 0;font-size:20px;letter-spacing:.2px}
+  h2{margin:2px 0 0;font-size:20px;letter-spacing:.2px;font-family:var(--display)}
   .sub{color:var(--dim);font-size:13px;line-height:1.55;margin:0}
   .caption{color:var(--dim2);font-size:11px;letter-spacing:.6px;text-transform:uppercase}
 
   /* big friendly buttons */
-  .bigbtn{appearance:none;border:0;border-radius:var(--radius-lg);background:linear-gradient(180deg,var(--accent),var(--accent2));color:var(--accent-ink);
+  .bigbtn{font-family:var(--display);appearance:none;border:0;border-radius:var(--radius-lg);background:linear-gradient(180deg,var(--accent),var(--accent2));color:var(--accent-ink);
     font-size:20px;font-weight:800;letter-spacing:.2px;padding:22px 18px;display:flex;align-items:center;
     justify-content:center;gap:10px;width:100%;min-height:64px;
-    box-shadow:0 7px 20px rgba(47,224,138,.20),inset 0 1px 0 rgba(255,255,255,.22)}
+    box-shadow:0 7px 20px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.22)}
   .bigbtn.stop{background:linear-gradient(180deg,#ff6b78,#e23b4c);color:#2a0407;box-shadow:0 7px 20px rgba(255,87,103,.22),inset 0 1px 0 rgba(255,255,255,.2)}
   .bigbtn.save{background:linear-gradient(180deg,var(--accent),var(--accent2))}
   .bigbtn.load{background:linear-gradient(180deg,#63b5ff,#2f86e6);color:#04121f;box-shadow:0 7px 20px rgba(73,166,255,.2),inset 0 1px 0 rgba(255,255,255,.2)}
@@ -144,7 +229,7 @@
   .cell{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;
     display:flex;flex-direction:column;gap:5px;justify-content:center}
   .cell .k{color:var(--dim);font-size:10px;letter-spacing:1.2px;text-transform:uppercase}
-  .cell .v{font-size:clamp(19px,6vw,26px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .cell .v{font-size:clamp(19px,6vw,26px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;font-family:var(--display)}
   .cell .v small{font-size:.5em;color:var(--dim);font-weight:700;margin-left:3px}
   .cell.hi .v{color:var(--warn)}
 
@@ -741,7 +826,7 @@
   .rhud .slsign{width:50px;height:50px;border-width:6px}
   .rhud .slsign b{font-size:20px}
   .rhud-spd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
-  .rhud-spd .val{font-size:clamp(44px,14vw,74px);font-weight:800;line-height:.82;letter-spacing:-1px;font-variant-numeric:tabular-nums;color:var(--fg)}
+  .rhud-spd .val{font-size:clamp(44px,14vw,74px);font-weight:800;line-height:.82;letter-spacing:-1px;font-variant-numeric:tabular-nums;color:var(--fg);font-family:var(--display)}
   .rhud-spd .unit{color:var(--dim);letter-spacing:3px;font-size:11px;font-weight:700;margin-top:5px}
   .rhud-spd.over .val{color:var(--crit)}
   .rhud-spd.over .unit{color:var(--crit)}
@@ -772,7 +857,7 @@
 <body>
 <header>
   <div class="brand"><span id="brandName">MotoPlay</span><small id="recBadge">MOTOPLAY · PHONE</small></div>
-  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v58</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
+  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v59</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
 </header>
 
 <div id="rainWarn" class="rainwarn hide"></div>
@@ -831,6 +916,18 @@
     <div>
       <div class="caption" style="margin-bottom:8px">Your saved rides</div>
       <div class="list" id="tripList"></div>
+    </div>
+    <div class="lookwrap">
+      <div class="caption">Look</div>
+      <div class="themebar">
+        <button class="themechip" data-theme="carbon">Carbon &amp; Ember</button>
+        <button class="themechip" data-theme="daybreak">Daybreak</button>
+        <button class="themechip" data-theme="aurora">Aurora Glass</button>
+        <button class="themechip" data-theme="track">Track Day</button>
+        <button class="themechip" data-theme="topo">Topo Trail</button>
+        <button class="themechip" data-theme="riding">Riding Light</button>
+        <button class="themechip" data-theme="legacy">Legacy</button>
+      </div>
     </div>
   </section>
 
@@ -1563,6 +1660,18 @@ function save(k,v){var ok=true;try{localStorage.setItem(k,JSON.stringify(v));}ca
 try{ if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){});} }catch(e){}
 
 var cfg=load(LS.cfg,{unit:'km',mount:'portrait',keepAwake:'on',lastGrade:'Shell V-Power',lastBackup:null,tipDismiss:false});
+
+/* ===== v59 THEME ENGINE — in-app look switcher. Visual only: sets data-theme on <html>, which overrides the CSS design tokens. cfg.theme persists the choice; each look's display web-font lazy-loads once (offline -> system fallback). ===== */
+var THEMES={carbon:1,daybreak:1,aurora:1,track:1,topo:1,riding:1,legacy:1};
+var THEME_FONT={carbon:'Chakra+Petch:wght@500;600;700',daybreak:'Outfit:wght@500;700;800',aurora:'Space+Grotesk:wght@500;600;700',track:'Anton',topo:'Fraunces:wght@400;500;600;700',riding:'Fraunces:wght@400;500;600;700'};
+var _tfLoaded={};
+function ensureThemeFont(k){ var q=THEME_FONT[k]; if(!q||_tfLoaded[k])return; _tfLoaded[k]=1;
+  try{ var l=document.createElement('link'); l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family='+q+'&display=swap'; document.head.appendChild(l); }catch(e){} }
+function syncThemeChips(k){ try{ var cs=document.querySelectorAll('.themechip'); for(var i=0;i<cs.length;i++){ cs[i].classList.toggle('on', cs[i].getAttribute('data-theme')===k); } }catch(e){} }
+function applyTheme(k,boot){ if(!THEMES[k])k='carbon'; document.documentElement.setAttribute('data-theme',k); ensureThemeFont(k);
+  if(!boot){ cfg.theme=k; save(LS.cfg,cfg); } syncThemeChips(k); }
+try{ var _tc=document.querySelectorAll('.themechip'); for(var _i=0;_i<_tc.length;_i++){ (function(el){ el.onclick=function(){ applyTheme(el.getAttribute('data-theme')); }; })(_tc[_i]); } }catch(e){}
+applyTheme((typeof cfg==='object'&&cfg&&cfg.theme)||'carbon',true);
 if(!cfg.unit)cfg.unit='km';
 if(!cfg.keepAwake)cfg.keepAwake='on';
 if(!cfg.lastGrade)cfg.lastGrade='Shell V-Power';
@@ -1617,7 +1726,7 @@ window.addEventListener('online',updateNet);window.addEventListener('offline',up
    Offline-first is untouched: the stable URL serves the WHOLE app (not a redirect loader), this check
    runs ONLY on the trips/home screen while online, it is throttled, it sends no data, and it is a no-op
    during a ride. */
-var APP_VER=58;
+var APP_VER=59;
 try{ var _vb=$('appVer'); if(_vb)_vb.textContent='v'+APP_VER; }catch(e){}
 var _upd={t:0,pending:null};
 function chkUpdate(force){
