@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- MotoPlay — MotoPlay_v59.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+<!-- MotoPlay — MotoPlay_v60.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+   (v60: POLISH - a theme QA pass across all 7 looks at phone widths (down to iPhone-SE 375px / 320px), visual only - no feature, control or data-path change. Issues found by rendering every look small: (1) AURORA GLASS ride-row delete bug - the saved-ride rows used the translucent glass --panel, so the swipe-to-delete RED button sitting behind each row showed through as a permanent red "Delete" ghost over the distance (reported first-hand). Fix: Aurora rows are now opaque, so the delete button only appears on swipe, exactly like every other look. (2) ANALYTICS bars switched from hardcoded dark colours to the theme tokens (track = --line, value = --fg, fill = --accent) so they are legible in the light looks (Daybreak / Topo / Riding) instead of light-grey-on-light. (3) the success box + danger buttons get light-look overrides. The in-ride COCKPIT (HUD / map / nav / pal) stays dark in every look on purpose - glare + the dark basemap - and the speed-limit / bus-lane / camera SAFETY roundels keep their standard colours. Built on v59; every feature + view untouched.)
    (v59: LOOK - new in-app THEME SWITCHER, visual only (every v58 feature, control and data path is unchanged). A "Look" chip row at the bottom of the HOME screen re-skins the WHOLE app - home, in-ride HUD, dashboard, map, nav, analytics - by setting a data-theme on <html> that overrides the CSS design tokens the components already read. Seven looks: Carbon & Ember (DEFAULT - ember-on-carbon superbike-TFT), Daybreak, Aurora Glass, Track Day, Topo Trail, Riding Light, and Legacy (= the exact v58 "Midnight Cockpit"). The choice persists in cfg.theme; a tiny head script applies it before first paint (no flash); each look's display web-font lazy-loads once on first use and falls back to the system stack offline. Safety-critical speed-limit / bus-lane / camera signifiers keep their standard colours. Built on v58 - GOLDEN known-good v58 locked in _Archive.)
    (v58: DE-CLUTTER, round 2 — a text-density pass with NO behaviour change (v57's functionality is kept exactly). The verbose one-time "hint" paragraphs that had stacked up are trimmed to short, glanceable lines: on the HOME screen the four big menu buttons no longer each carry a full sentence underneath — just a terse tag that keeps the online/offline note; the in-ride MORE page's two long explainers, the Fuel and Backup intros, the Dashboard OSM-advisory line, the trip-detail rain note, and the Find-a-pal / Navigate / Live-map explainers are all cut to one short line each (chosen by a fan-out survey + adversarial safety check — every online/offline, safety and feature fact kept; JS-written labels left alone). Every button, field, control and analytics tile is untouched — only wording was shortened. Built on v57.)
    (v57: DECLUTTER + SUSS SHORTCUT — three changes, one build. (1) SUSS place-search shortcut: typing "suss" (matched as a whole word, so "Sussex" never triggers it) now lists the SUSS campus on Clementi Rd as the FIRST result — with NO network call, so it works offline too — then the live Singapore results below; the global geocoder can't resolve the "SUSS" acronym (OpenStreetMap doesn't tag it), so this tiny on-device alias table fills the gap. Both search paths (Navigate + in-ride "Where to?") use it. (2) The rain warning is no longer a big top banner that covered the speed readout — it is now a compact 🧥 roundel in the persistent HUD that stays HIDDEN until rain is near, then appears FLASHING YELLOW with the distance (🧥 2km / 🧥 now), exactly like the speed-limit + camera roundels; it beeps once on the transition into rain, and clears itself when the rain passes. (3) DE-CLUTTER: the big green rotating "SAVED vs RISK" pace cube is OFF the dashboard (now much cleaner); pace lives solely on the Pace page, where a simple one-line "🟢 Sweet spot — calm" status box now sits right under the green-amber-red dial, and the long explainer paragraph is gone. Every analytics tile (gear, battery, lean, accel/brake, cornering, engine vibe, distance, time, maxes) is untouched. Built on v56; every feature preserved.)
@@ -166,6 +167,11 @@
   /* Light looks: the hardcoded dark "active segment" would be dark-on-dark */
   :root[data-theme=daybreak] .seg button.on,:root[data-theme=topo] .seg button.on,:root[data-theme=riding] .seg button.on{background:var(--accent);color:var(--accent-ink)}
   :root[data-theme=daybreak] .note,:root[data-theme=topo] .note,:root[data-theme=riding] .note{background:var(--panel2);border-color:var(--line2);color:var(--dim)}
+  /* v60: Aurora's --panel is translucent glass, so the swipe-to-delete button behind each saved-ride row showed through. Make Aurora rows opaque (every other look already is). */
+  :root[data-theme=aurora] .trow .item{background:#101a2e}
+  /* v60: success box + danger button are hardcoded dark; give the light looks a legible override */
+  :root[data-theme=daybreak] .okbox,:root[data-theme=topo] .okbox,:root[data-theme=riding] .okbox{background:rgba(31,143,82,.12);border-color:rgba(31,143,82,.45);color:#1b6b3f}
+  :root[data-theme=daybreak] .btn.danger,:root[data-theme=topo] .btn.danger,:root[data-theme=riding] .btn.danger{background:rgba(210,59,59,.08);border-color:rgba(210,59,59,.4);color:var(--crit)}
 
   /* Look switcher (home screen) */
   .lookwrap{display:flex;flex-direction:column;gap:8px}
@@ -306,8 +312,8 @@
   .svc{display:flex;align-items:center;gap:12px;width:100%;appearance:none;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;color:var(--fg);cursor:pointer;margin:2px 0 10px}
   .svc .ico{font-size:22px;line-height:1}
   .svc .m{flex:1;min-width:0}
-  .svc .m .l{font-weight:700;font-size:15px}
-  .svc .m .s{color:var(--dim);font-size:12px;margin-top:2px;white-space:normal}
+  .svc .m .l{display:block;font-weight:700;font-size:15px}
+  .svc .m .s{display:block;color:var(--dim);font-size:12px;margin-top:2px;white-space:normal}   /* v60: stack the label above the hint — they were inline spans that ran together as "Next serviceTap to set…" at phone widths */
   .svc .val{font-weight:800;font-size:18px;white-space:nowrap}
   .svc.ok .val{color:var(--accent)} .svc.warn .val{color:var(--warn)} .svc.over .val{color:var(--crit)}
   .svc.unset .val{color:var(--dim2);font-weight:700;font-size:15px}
@@ -709,11 +715,14 @@
   /* v27: analytics bars */
   .bars{display:flex;flex-direction:column;gap:6px}
   .barrow{display:flex;align-items:center;gap:8px;font-size:12px}
-  .barrow .bl{flex:0 0 64px;color:#8a93a0}
-  .barrow .bt{flex:1;height:10px;background:#11161c;border-radius:6px;overflow:hidden;min-width:0}
-  .barrow .bt i{display:block;height:100%;background:#2fd27a;border-radius:6px}
-  .barrow .bv{flex:0 0 auto;color:#cdd6df;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+  .barrow .bl{flex:0 0 64px;color:var(--dim)}
+  .barrow .bt{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden;min-width:0}
+  .barrow .bt i{display:block;height:100%;background:var(--accent);border-radius:6px}
+  .barrow .bv{flex:0 0 auto;color:var(--fg);font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
   #stTrend{width:100%;height:auto}
+  /* v60: theme the distance-per-ride trend bars to the look's accent so they match the (now theme-accent) analytics bars, and stay legible on the light looks (these override the inline fills set by drawBarsTrend) */
+  #stTrend rect{fill:var(--accent)}
+  #stTrend text{fill:var(--dim2)}
   #statsBody .card h3{margin:0 0 8px}
   /* v35: GPS-uncertainty "me" dot — solid when the fix is good, blinks faster as accuracy worsens (duration set inline per-marker) */
   .leaflet-div-icon.me-ic{background:none;border:0;box-shadow:none}
@@ -857,7 +866,7 @@
 <body>
 <header>
   <div class="brand"><span id="brandName">MotoPlay</span><small id="recBadge">MOTOPLAY · PHONE</small></div>
-  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v59</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
+  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v60</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
 </header>
 
 <div id="rainWarn" class="rainwarn hide"></div>
@@ -1726,7 +1735,7 @@ window.addEventListener('online',updateNet);window.addEventListener('offline',up
    Offline-first is untouched: the stable URL serves the WHOLE app (not a redirect loader), this check
    runs ONLY on the trips/home screen while online, it is throttled, it sends no data, and it is a no-op
    during a ride. */
-var APP_VER=59;
+var APP_VER=60;
 try{ var _vb=$('appVer'); if(_vb)_vb.textContent='v'+APP_VER; }catch(e){}
 var _upd={t:0,pending:null};
 function chkUpdate(force){
