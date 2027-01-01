@@ -1,9 +1,0 @@
-{
- "name": "myHEALTH",
- "short_name": "myHEALTH",
- "start_url": "myHEALTH.html",
- "scope": "./myHEALTH",
- "display": "standalone",
- "background_color": "#0a0c0f",
- "theme_color": "#0a0c0f"
-}
