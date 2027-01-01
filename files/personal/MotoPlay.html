@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- MotoPlay — MotoPlay_v62.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+<!-- MotoPlay — MotoPlay_v63.html   (generic, keyless, offline-first ride logger; the former "FBN 3086K" build, renamed MotoPlay at v26 so anyone can use it — lineage below is kept for history)
+   (v63: WORLDWIDE MODE — a Region toggle (Backup → Settings) so the app works outside Singapore. SINGAPORE (default, unchanged) keeps the speed-limit roundel, speed-/red-light-camera zones and bus-lane alerts from the baked-in offline SG datasets. WORLDWIDE hides those three — there is no keyless offline limit/camera/bus data outside SG, and making them global would need a live per-ride OSM/Overpass query that breaks the zero-network, keyless, offline-first promise — and drops the Singapore bias from place-search so search works abroad. Everything already global stays ON in both modes: GPS logging + speed/stats (with the mi/km toggle), the map + route trace, navigation + road routing, pal mode, and rain (NEA in SG, global Open-Meteo elsewhere). Default is Singapore so existing SG users see NO change. Mechanism: cfg.region ('sg'|'world'); a body.region-world CSS class hides #slhSign/#slhCam/#slhBus; slTick early-returns in Worldwide (and the eager slInit index build is skipped); geoPhotonUrl + both Nominatim paths drop the SG bbox/countrycodes when Worldwide. Built on v62.)
    (v62: RED-LIGHT CAMERAS — added Singapore's official data.gov.sg/SPF red-light cameras as a second on-device list (238 pts), drawn with a red ring around the camera icon to set them apart from plain speed cameras; a growing, undisclosed subset of red-light cameras also enforce speed since TP's 2024 change. Same keyless/offline proximity match, 300 m radius and 40 m hysteresis as the speed cameras; the icon flashes near either kind and gains the red ring near a red-light camera. SL_CAM_RAW -> v3 (cams + rl). Built on v61.)
    (v61: CAMERA DATA — rebuilt the keyless speed-camera database from Singapore's official data.gov.sg / SPF speed-camera dataset merged with OpenStreetMap: adds the fixed, mobile and manned-laser speed-enforcement points the OSM-only set was missing + the Tanah Merah Coast Rd average-speed corridor (camera count 204 -> 242). Prompted by a rider report of a 'missing' camera on Clementi Rd — which the official data confirms has NO fixed/laser/speed camera within ~520 m (nearest enforcement is the Ulu Pandan Rd red-light camera ~640 m away); red-light cameras deliberately NOT included this round. Camera-match logic, 300 m radius and HUD unchanged from v54. data.gov.sg under the Singapore Open Data Licence. Built on v60.)
    (v60: POLISH - a theme QA pass across all 7 looks at phone widths (down to iPhone-SE 375px / 320px), visual only - no feature, control or data-path change. Issues found by rendering every look small: (1) AURORA GLASS ride-row delete bug - the saved-ride rows used the translucent glass --panel, so the swipe-to-delete RED button sitting behind each row showed through as a permanent red "Delete" ghost over the distance (reported first-hand). Fix: Aurora rows are now opaque, so the delete button only appears on swipe, exactly like every other look. (2) ANALYTICS bars switched from hardcoded dark colours to the theme tokens (track = --line, value = --fg, fill = --accent) so they are legible in the light looks (Daybreak / Topo / Riding) instead of light-grey-on-light. (3) the success box + danger buttons get light-look overrides. The in-ride COCKPIT (HUD / map / nav / pal) stays dark in every look on purpose - glare + the dark basemap - and the speed-limit / bus-lane / camera SAFETY roundels keep their standard colours. Built on v59; every feature + view untouched.)
@@ -853,6 +854,7 @@
   @keyframes slcamflash{0%{background:var(--cam);border-color:#fff3b0;color:#0b0f14}50%{background:#2a2410;border-color:var(--cam);color:var(--cam)}}
   .rhud .slbus{max-width:144px;justify-self:end;margin:0;border-radius:12px}
   .rhud-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;justify-self:end;min-width:0}   /* v57: right stack — bus-lane alert with the rain roundel under it (mirrors the left stack) */
+  body.region-world #slhSign,body.region-world #slhCam,body.region-world #slhBus{display:none!important}   /* v63: Worldwide mode hides the Singapore-only HUD overlays; live speed stays centred in the grid and the rain-ahead roundel still works */
   .slbus.none{background:#141b26;border-color:var(--line2);color:var(--dim);opacity:1;filter:none}
   .slbus.none .slbus-s{color:var(--dim);font-weight:700}
   .dash-advisory{flex:0 0 auto;margin:0 0 2px;text-align:left;opacity:.85}
@@ -869,7 +871,7 @@
 <body>
 <header>
   <div class="brand"><span id="brandName">MotoPlay</span><small id="recBadge">MOTOPLAY · PHONE</small></div>
-  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v62</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
+  <div class="hstat"><span id="appVer" style="color:var(--accent);font-weight:800;margin-right:9px;letter-spacing:1px" title="app version">v63</span><span class="dot" id="netDot"></span><span id="netTxt">offline</span></div>
 </header>
 
 <div id="rainWarn" class="rainwarn hide"></div>
@@ -1456,6 +1458,11 @@
         <button class="btn" id="editIdBtn" style="flex:0;min-width:120px">Edit</button>
       </div>
       <div class="setrow">
+        <span class="sub">Region</span>
+        <div class="seg" id="regionSeg"><button data-rg="sg" class="on">Singapore</button><button data-rg="world">Worldwide</button></div>
+      </div>
+      <p class="sub" style="margin:-2px 0 4px;line-height:1.3"><b>Singapore</b>: speed-limit signs, speed-/red-light-camera zones and bus-lane alerts (offline SG data). <b>Worldwide</b> hides those (no offline data outside SG) and un-biases place search. GPS logging, the map, navigation, pals and rain work in both.</p>
+      <div class="setrow">
         <span class="sub">Distance unit</span>
         <div class="seg" id="unitSeg"><button data-u="km" class="on">km</button><button data-u="mi">mi</button></div>
       </div>
@@ -1685,6 +1692,7 @@ function applyTheme(k,boot){ if(!THEMES[k])k='carbon'; document.documentElement.
 try{ var _tc=document.querySelectorAll('.themechip'); for(var _i=0;_i<_tc.length;_i++){ (function(el){ el.onclick=function(){ applyTheme(el.getAttribute('data-theme')); }; })(_tc[_i]); } }catch(e){}
 applyTheme((typeof cfg==='object'&&cfg&&cfg.theme)||'carbon',true);
 if(!cfg.unit)cfg.unit='km';
+if(!cfg.region)cfg.region='sg';   /* v63: 'sg' (Singapore, default — unchanged behaviour) | 'world' (Worldwide — hides SG-only overlays) */
 if(!cfg.keepAwake)cfg.keepAwake='on';
 if(!cfg.lastGrade)cfg.lastGrade='Shell V-Power';
 if(!cfg.rainAlerts)cfg.rainAlerts='on';
@@ -1738,7 +1746,7 @@ window.addEventListener('online',updateNet);window.addEventListener('offline',up
    Offline-first is untouched: the stable URL serves the WHOLE app (not a redirect loader), this check
    runs ONLY on the trips/home screen while online, it is throttled, it sends no data, and it is a no-op
    during a ride. */
-var APP_VER=62;
+var APP_VER=63;
 try{ var _vb=$('appVer'); if(_vb)_vb.textContent='v'+APP_VER; }catch(e){}
 var _upd={t:0,pending:null};
 function chkUpdate(force){
@@ -1819,7 +1827,7 @@ $('navBackup').onclick=function(){show('scr-backup');refreshBackup();};
 function wireSeg(segId,key,render){
   var seg=$(segId);
   seg.querySelectorAll('button').forEach(function(b){
-    var val=b.getAttribute('data-u')||b.getAttribute('data-m')||b.getAttribute('data-a')||b.getAttribute('data-r')||b.getAttribute('data-p');
+    var val=b.getAttribute('data-u')||b.getAttribute('data-m')||b.getAttribute('data-a')||b.getAttribute('data-r')||b.getAttribute('data-p')||b.getAttribute('data-rg');
     b.onclick=function(){
       [].forEach.call(seg.children,function(c){c.classList.remove('on');});
       b.classList.add('on'); cfg[key]=val; save(LS.cfg,cfg); if(render)render();
@@ -1832,6 +1840,9 @@ wireSeg('mountSeg','mount',null);
 wireSeg('awakeSeg','keepAwake',null);
 wireSeg('rainSeg','rainAlerts',null);
 wireSeg('pilAskSeg','askPillion',null);   /* v26 */
+wireSeg('regionSeg','region',function(){applyRegion();toast(cfg.region==='world'?'Region: Worldwide — Singapore overlays off':'Region: Singapore');});   /* v63 */
+function applyRegion(){ var w=cfg.region==='world'; document.body.classList.toggle('region-world', w); if(w){ var sw=document.getElementById('slhSpeedWrap'); if(sw)sw.className='rhud-spd'; } }   /* v63: also clear any stale over-limit speed tint when entering Worldwide (defensive — the toggle is not reachable mid-ride today, but this keeps the HUD honest if a future build ever exposes it) */
+applyRegion();   /* v63: apply the saved region at boot */
 
 function applyUnitLabels(){
   function set(id,v){var e=$(id); if(e)e.textContent=v;}
@@ -3146,6 +3157,7 @@ function navSetMode(m){ Nav.mode=m;
    location promise is untouched. Both search paths (Navigate + in-ride "Where to?") use this. */
 var GEO_SG_BBOX='103.59,1.15,104.10,1.48';   /* minLon,minLat,maxLon,maxLat — Singapore */
 function geoPhotonUrl(q){
+  if(cfg.region==='world') return 'https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lang=en';   /* v63: no SG bbox/bias in Worldwide mode */
   return 'https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=6&lang=en&lat=1.3521&lon=103.8198&bbox='+GEO_SG_BBOX; }
 /* v57: on-device place aliases — a short local name the global geocoder can't resolve (e.g. the
    "SUSS" acronym, which OpenStreetMap doesn't tag) jumps straight to a known Singapore pin with NO
@@ -3172,7 +3184,7 @@ function navGeocode(q){ q=(q||'').trim(); if(!q)return;
   }).catch(function(){ navNominatim(q,al); }); }
 function navNominatim(q,al){   /* fallback, submit-only (never per-keystroke, per Nominatim policy) */
   al=al||geoAliases(q);   /* v57 */
-  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=sg&q='+encodeURIComponent(q);
+  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6'+(cfg.region==='world'?'':'&countrycodes=sg')+'&q='+encodeURIComponent(q);
   fetchJson(url,8000).then(function(arr){ var list=(arr||[]).map(function(r){ return {lat:parseFloat(r.lat),lon:parseFloat(r.lon),label:(r.display_name||q)}; }).filter(function(d){return isFinite(d.lat)&&isFinite(d.lon);});
     if(!list.length){ if(al.length){ navRenderResults(al); return; } navStatus('No places found for “'+q+'”'); navRenderResults([]); return; }
     Nav.cache[q]=list; navRenderResults(al.concat(list));
@@ -4590,7 +4602,7 @@ function rideWhereSearch(q){ q=(q||'').trim(); if(!q)return; var st=$('rideNavWh
     if(!list.length){ rideWhereNominatim(q,al); return; } rideWhereRenderResults(al.concat(list));
   }).catch(function(){ rideWhereNominatim(q,al); }); }
 function rideWhereNominatim(q,al){ var st=$('rideNavWhoStatus'); al=al||geoAliases(q);   /* v57 */
-  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=sg&q='+encodeURIComponent(q);
+  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6'+(cfg.region==='world'?'':'&countrycodes=sg')+'&q='+encodeURIComponent(q);
   fetchJson(url,8000).then(function(arr){ var list=(arr||[]).map(function(r){ return {lat:parseFloat(r.lat),lon:parseFloat(r.lon),label:(r.display_name||q)}; }).filter(function(d){return isFinite(d.lat)&&isFinite(d.lon);});
     if(!list.length){ if(al.length){ rideWhereRenderResults(al); return; } if(st)st.textContent='No places found for “'+q+'”'; return; } rideWhereRenderResults(al.concat(list));
   }).catch(function(){ if(al.length){ rideWhereRenderResults(al); return; } if(st)st.textContent='Search unavailable right now — try again in a moment'; }); }
@@ -4815,6 +4827,7 @@ function slPaint(p,shown,over,bus,bact,conf,cam,rl){ var sign=$('sl'+p+'Sign'),n
     else { box.className='slbus'+(bact?' on':' off'); if(bh)bh.textContent=slFmtHours(bus); if(bs)bs.textContent=bact?'● ACTIVE':'off now'; } } }   /* matched lane: flashes blue when active */
 function slShow(shown,over,bus,bact,conf,cam,rl){ slPaint('h',shown,over,bus,bact,conf,cam,rl); }   /* v54: one persistent HUD ('h'), shown on every ride page */
 function slTick(lat,lon,brg,kmh,valid){
+  if(cfg.region==='world')return;   /* v63: SG-only overlays off in Worldwide mode (CSS already hides them) */
   if(!SL.ready){ slInit(); if(!SL.ready){ slShow(null,false,null,false,false); return; } }
   if(!valid||lat==null||!isFinite(lat)){ slShow(null,false,null,false,false); return; }   /* review fix: no valid position → blank BOTH speed and bus, so a stale "BUS LANE · ACTIVE" can't keep flashing while GPS is lost in a tunnel/urban canyon or after the rider has turned off the lane */
   var sm=slMatch(SL.grid,SL.ways,lat,lon,brg,30,false),lim,conf;
@@ -4830,7 +4843,7 @@ function slTick(lat,lon,brg,kmh,valid){
   var cam=camSp||camRl;
   SL.cur.over=over; SL.cur.bus=bus; SL.cur.bact=bact; SL.cur.cam=camSp; SL.cur.rl=camRl;
   slShow(shown,over,bus,bact,SL.cur.conf,cam,camRl); }
-setTimeout(function(){ try{slInit();}catch(e){} },2500);   /* build the match index off the critical path, before any ride */
+setTimeout(function(){ try{ if(cfg.region!=='world')slInit(); }catch(e){} },2500);   /* build the match index off the critical path, before any ride (v63: skipped in Worldwide mode — no SG data needed) */
 
 if(!resumeActive()){ show('scr-trips'); if(!cfg.riderName && !cfg.vehicleNo) setTimeout(openIdSetup,350); }   /* v22: resume an in-progress ride if the tab was reloaded mid-ride · v26: first-run identity prompt */
 window.addEventListener('beforeunload',function(e){ if(rec){e.preventDefault();e.returnValue='';} });

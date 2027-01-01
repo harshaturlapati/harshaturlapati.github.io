@@ -1,1 +1,1 @@
-{"v": 62, "date": "2026-12-31", "file": "MotoPlay.html", "notes": "Red-light cameras added (official data.gov.sg), shown with a red ring to set them apart from speed cameras; speed-camera database expanded from official SG data."}
+{"v": 63, "date": "2027-01-01", "file": "MotoPlay.html", "notes": "New Region setting (Backup -> Settings): Singapore (default, unchanged) or Worldwide, which hides the Singapore-only speed-limit, speed/red-light-camera and bus-lane overlays and un-biases place search. GPS logging, map, navigation, pals and rain work in both."}
